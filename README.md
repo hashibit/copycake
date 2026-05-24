@@ -29,13 +29,59 @@ Start to generate...
 # export ANTHROPIC_BASE_URL=xxx; export ANTHROPIC_MODEL=yyy; export ANTHROPIC_API_KEY=your-key
 # uv run copycake oneshot corpus.jsonl --input tests/raw_material_zh.md
 
-Reusing cached author: author
-  → propose_topics .................................. ✓
-  4 candidate(s) — using first: Why Naive RAG Pipelines Fail in Production
+Initializing new author: 'author'
+  → derive_cleaning_rules .................................... ✓
+  [1/42] article 1
+  [2/42] article 2
+  [3/42] article 3
+  [4/42] article 4
+  [5/42] article 5
+  [6/42] article 6
+  [7/42] article 7
+  [8/42] article 8
+  [9/42] article 9
+  [10/42] article 10
+  [11/42] article 11
+  [12/42] article 12
+  [13/42] article 13
+  [14/42] article 14
+  [15/42] article 15
+  [16/42] article 16
+  [17/42] article 17
+  [18/42] article 18
+  [19/42] article 19
+  [20/42] article 20
+  [21/42] article 21
+  [22/42] article 22
+  [23/42] article 23
+  [24/42] article 24
+  [25/42] article 25
+  [26/42] article 26
+  [27/42] article 27
+  [28/42] article 28
+  [29/42] article 29
+  [30/42] article 30
+  [31/42] article 31
+  [32/42] article 32
+  [33/42] article 33
+  [34/42] article 34
+  [35/42] article 35
+  [36/42] article 36
+  [37/42] article 37
+  [38/42] article 38
+  [39/42] article 39
+  [40/42] article 40
+  [41/42] article 41
+  [42/42] article 42
+  → pick_core_samples .............................. ✓
+Author created: author
+  → propose_topics .......................................... ✓
+  4 candidate(s) — using first: Why Naive RAG Fails in Modern Production
 
-[1/1] Why Naive RAG Pipelines Fail in Production
-  → generate_draft .......................... ✓
-  Saved: copycake-data/outputs/author/20260523235333-why-naive-rag-pipelines-fail-in-production/draft.md (ok)
+[1/1] Why Naive RAG Fails in Modern Production
+  → generate_draft ....................... ✓
+  Saved: copycake-data/outputs/author/20260524122242-why-naive-rag-fails-in-modern-production/draft.md (ok)
+
 ```
 
 Bellow is the comparison:

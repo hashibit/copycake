@@ -5,11 +5,11 @@
 
 import fs from 'fs';
 import path from 'path';
-import { LLMCallStage, type Article, type ArticleTranslation } from '../domain/models';
-import { wordCount } from '../domain/textUtils';
-import type { AnthropicClient } from '../infra/llm';
-import { now } from '../infra/clock';
-import type { ProgressSink } from './index';
+import { LLMCallStage, type Article, type ArticleTranslation } from '../domain/models.js';
+import { wordCount } from '../domain/textUtils.js';
+import type { AnthropicClient } from '../infra/llm.js';
+import { now } from '../infra/clock.js';
+import type { ProgressSink } from './index.js';
 
 const PROMPTS_DIR = path.resolve(process.cwd(), 'src', 'copycake', 'prompts');
 

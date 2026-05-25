@@ -1,6 +1,6 @@
 /** N-gram utilities — pure functions. Mirrors src/copycake/domain/ngram.py. */
 
-import { tokenize } from './textUtils';
+import { tokenize } from './textUtils.js';
 
 /** Extract all 8-grams from text, tokenised according to language. */
 export function eightGrams(text: string, lang = 'en'): Set<string> {

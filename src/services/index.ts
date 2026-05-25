@@ -1,6 +1,6 @@
 /** Service layer protocols. Mirrors src/copycake/services/__init__.py. */
 
-import type { LLMCallMetadata, LLMCallStage } from '../domain/models';
+import type { LLMCallMetadata, LLMCallStage } from '../domain/models.js';
 
 /** Unidirectional: service → CLI. Fire-and-forget progress notifications. */
 export interface ProgressSink {

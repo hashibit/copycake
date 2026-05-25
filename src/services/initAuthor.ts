@@ -17,15 +17,15 @@ import {
   type CoreSampleSelection,
   type CorpusArticle,
   type CorpusStatistics,
-} from '../domain/models';
-import { InvalidCorpusFormat } from '../domain/exceptions';
-import { computeLooStats } from '../domain/loo';
-import { detectLanguage, normalizeWhitespace, wordCount } from '../domain/textUtils';
-import type { AnthropicClient } from '../infra/llm';
-import type { AuthorRepository } from '../infra/storage';
-import { now } from '../infra/clock';
-import { newId } from '../infra/ids';
-import type { ProgressSink } from './index';
+} from '../domain/models.js';
+import { InvalidCorpusFormat } from '../domain/exceptions.js';
+import { computeLooStats } from '../domain/loo.js';
+import { detectLanguage, normalizeWhitespace, wordCount } from '../domain/textUtils.js';
+import type { AnthropicClient } from '../infra/llm.js';
+import type { AuthorRepository } from '../infra/storage.js';
+import { now } from '../infra/clock.js';
+import { newId } from '../infra/ids.js';
+import type { ProgressSink } from './index.js';
 
 const PROMPTS_DIR = path.resolve(process.cwd(), 'src', 'copycake', 'prompts');
 

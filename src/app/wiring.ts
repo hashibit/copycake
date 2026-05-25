@@ -6,9 +6,9 @@
 import path from 'path';
 import fs from 'fs';
 import * as dotenv from 'dotenv';
-import { AnthropicClient } from '../infra/llm';
-import { FileAuthorRepository, FileArticleRepository } from '../infra/storage';
-import { configureLogging } from '../infra/log';
+import { AnthropicClient } from '../infra/llm.js';
+import { FileAuthorRepository, FileArticleRepository } from '../infra/storage.js';
+import { configureLogging } from '../infra/log.js';
 
 dotenv.config();
 

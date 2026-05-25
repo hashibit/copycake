@@ -4,9 +4,9 @@
  * Mirrors src/copycake/domain/checks.py.
  */
 
-import { eightGrams, ngramOverlapHits } from './ngram';
-import { wordCount } from './textUtils';
-import { CheckName, type CheckFailure } from './models';
+import { eightGrams, ngramOverlapHits } from './ngram.js';
+import { wordCount } from './textUtils.js';
+import { CheckName, type CheckFailure } from './models.js';
 
 export const DEFAULT_SURFACE_TELLS: string[] = [
   'in conclusion',

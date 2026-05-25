@@ -9,13 +9,13 @@ import * as readline from 'readline';
 import crypto from 'crypto';
 import fs from 'fs';
 import * as fsp from 'fs/promises';
-import { wire, wireForArticle } from './app/wiring';
-import { InitAuthorCommand } from './app/commands/initAuthor';
-import { GenerateCommand } from './app/commands/generate';
-import { CorpusLoader } from './services/corpusLoader';
-import { LLMCallStage, type LLMCallStage as LLMCallStageType } from './domain/models';
-import type { ProgressSink } from './services/index';
-import type { LLMCallMetadata } from './domain/models';
+import { wire, wireForArticle } from './app/wiring.js';
+import { InitAuthorCommand } from './app/commands/initAuthor.js';
+import { GenerateCommand } from './app/commands/generate.js';
+import { CorpusLoader } from './services/corpusLoader.js';
+import { LLMCallStage, type LLMCallStage as LLMCallStageType } from './domain/models.js';
+import type { ProgressSink } from './services/index.js';
+import type { LLMCallMetadata } from './domain/models.js';
 
 // ── Progress sink ────────────────────────────────────────────────────────────
 

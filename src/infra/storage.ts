@@ -27,10 +27,10 @@ import {
   type CorpusStatistics,
   type LLMCall,
   type TopicCandidate,
-} from '../domain/models';
-import { StorageError } from '../domain/exceptions';
-import { DEFAULT_SURFACE_TELLS } from '../domain/checks';
-import { now } from './clock';
+} from '../domain/models.js';
+import { StorageError } from '../domain/exceptions.js';
+import { DEFAULT_SURFACE_TELLS } from '../domain/checks.js';
+import { now } from './clock.js';
 
 // ── AuthorRepository interface ───────────────────────────────────────────────
 

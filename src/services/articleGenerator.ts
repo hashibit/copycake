@@ -17,14 +17,14 @@ import {
   type MechanicalCheckHistory,
   type RewriteAttempt,
   type TopicCandidate,
-} from '../domain/models';
-import { mechanicalChecks, type CorpusStats } from '../domain/checks';
-import { slugify, wordCount } from '../domain/textUtils';
-import type { AnthropicClient } from '../infra/llm';
-import type { ArticleRepository } from '../infra/storage';
-import { now } from '../infra/clock';
-import { newId } from '../infra/ids';
-import type { ProgressSink } from './index';
+} from '../domain/models.js';
+import { mechanicalChecks, type CorpusStats } from '../domain/checks.js';
+import { slugify, wordCount } from '../domain/textUtils.js';
+import type { AnthropicClient } from '../infra/llm.js';
+import type { ArticleRepository } from '../infra/storage.js';
+import { now } from '../infra/clock.js';
+import { newId } from '../infra/ids.js';
+import type { ProgressSink } from './index.js';
 
 const PROMPTS_DIR = path.resolve(process.cwd(), 'src', 'copycake', 'prompts');
 

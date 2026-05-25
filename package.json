@@ -2,7 +2,7 @@
   "name": "copycake",
   "version": "0.1.0",
   "description": "AI-assisted blog article generator that mimics author style",
-  "type": "commonjs",
+  "type": "module",
   "bin": {
     "copycake": "dist/cli.js"
   },

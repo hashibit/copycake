@@ -5,9 +5,9 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { LLMUnavailable, LLMOutputError } from '../domain/exceptions';
-import type { LLMCallMetadata } from '../domain/models';
-import { now } from './clock';
+import { LLMUnavailable, LLMOutputError } from '../domain/exceptions.js';
+import type { LLMCallMetadata } from '../domain/models.js';
+import { now } from './clock.js';
 
 // Approximate per-model rates (input / output per 1M tokens, in USD)
 const RATES: Record<string, [number, number]> = {

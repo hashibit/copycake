@@ -3,11 +3,11 @@
  * Mirrors src/copycake/app/commands/init_author.py.
  */
 
-import type { Author } from '../../domain/models';
-import type { AnthropicClient } from '../../infra/llm';
-import type { AuthorRepository } from '../../infra/storage';
-import type { ProgressSink } from '../../services/index';
-import { initAuthor } from '../../services/initAuthor';
+import type { Author } from '../../domain/models.js';
+import type { AnthropicClient } from '../../infra/llm.js';
+import type { AuthorRepository } from '../../infra/storage.js';
+import type { ProgressSink } from '../../services/index.js';
+import { initAuthor } from '../../services/initAuthor.js';
 
 export class InitAuthorCommand {
   constructor(

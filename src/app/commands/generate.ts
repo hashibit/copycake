@@ -3,16 +3,16 @@
  * Mirrors src/copycake/app/commands/generate.py.
  */
 
-import { checkCandidates, checkInputGate } from '../../domain/checks';
-import { InputTooThin, SpecAmbiguous } from '../../domain/exceptions';
-import type { Article, AuthorID, TopicCandidate } from '../../domain/models';
-import type { AnthropicClient } from '../../infra/llm';
-import type { ArticleRepository, AuthorRepository } from '../../infra/storage';
-import type { ProgressSink } from '../../services/index';
-import { proposeTopics } from '../../services/topicProposer';
-import { generateArticle } from '../../services/articleGenerator';
-import { translateArticle } from '../../services/articleTranslator';
-import type { CorpusLoader } from '../../services/corpusLoader';
+import { checkCandidates, checkInputGate } from '../../domain/checks.js';
+import { InputTooThin, SpecAmbiguous } from '../../domain/exceptions.js';
+import type { Article, AuthorID, TopicCandidate } from '../../domain/models.js';
+import type { AnthropicClient } from '../../infra/llm.js';
+import type { ArticleRepository, AuthorRepository } from '../../infra/storage.js';
+import type { ProgressSink } from '../../services/index.js';
+import { proposeTopics } from '../../services/topicProposer.js';
+import { generateArticle } from '../../services/articleGenerator.js';
+import { translateArticle } from '../../services/articleTranslator.js';
+import type { CorpusLoader } from '../../services/corpusLoader.js';
 
 export class GenerateCommand {
   constructor(

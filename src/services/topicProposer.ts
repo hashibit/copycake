@@ -6,9 +6,9 @@
 import fs from 'fs';
 import path from 'path';
 import { z } from 'zod';
-import { LLMCallStage, type TopicCandidate } from '../domain/models';
-import type { AnthropicClient } from '../infra/llm';
-import type { ProgressSink } from './index';
+import { LLMCallStage, type TopicCandidate } from '../domain/models.js';
+import type { AnthropicClient } from '../infra/llm.js';
+import type { ProgressSink } from './index.js';
 
 const PROMPTS_DIR = path.resolve(process.cwd(), 'src', 'copycake', 'prompts');
 

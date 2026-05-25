@@ -3,9 +3,9 @@
  * Pure functions, no I/O. Mirrors src/copycake/domain/loo.py.
  */
 
-import { eightGrams, ngramOverlapHits } from './ngram';
-import { wordCount } from './textUtils';
-import type { CorpusArticle } from './models';
+import { eightGrams, ngramOverlapHits } from './ngram.js';
+import { wordCount } from './textUtils.js';
+import type { CorpusArticle } from './models.js';
 
 function percentile(sortedValues: number[], p: number): number {
   if (sortedValues.length === 0) return 0;

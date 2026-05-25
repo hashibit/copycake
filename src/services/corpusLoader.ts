@@ -3,9 +3,9 @@
  * Mirrors src/copycake/services/corpus_loader.py.
  */
 
-import { eightGrams } from '../domain/ngram';
-import type { CorpusArticle } from '../domain/models';
-import type { AuthorRepository } from '../infra/storage';
+import { eightGrams } from '../domain/ngram.js';
+import type { CorpusArticle } from '../domain/models.js';
+import type { AuthorRepository } from '../infra/storage.js';
 
 export class CorpusLoader {
   private corpus: CorpusArticle[] | null = null;

@@ -3,9 +3,9 @@
  * Mirrors src/copycake/services/init_author.py.
  */
 
-import fs from 'fs';
-import path from 'path';
-import { z } from 'zod';
+import fs from "fs";
+import path from "path";
+import { z } from "zod";
 import {
   LLMCallStage,
   CleaningRulesSchema,
@@ -17,38 +17,51 @@ import {
   type CoreSampleSelection,
   type CorpusArticle,
   type CorpusStatistics,
-} from '../domain/models.js';
-import { InvalidCorpusFormat } from '../domain/exceptions.js';
-import { computeLooStats } from '../domain/loo.js';
-import { detectLanguage, normalizeWhitespace, wordCount } from '../domain/textUtils.js';
-import type { AnthropicClient } from '../infra/llm.js';
-import type { AuthorRepository } from '../infra/storage.js';
-import { now } from '../infra/clock.js';
-import { newId } from '../infra/ids.js';
-import type { ProgressSink } from './index.js';
+} from "../domain/models.js";
+import { InvalidCorpusFormat } from "../domain/exceptions.js";
+import { computeLooStats } from "../domain/loo.js";
+import {
+  detectLanguage,
+  normalizeWhitespace,
+  wordCount,
+} from "../domain/textUtils.js";
 
-const PROMPTS_DIR = path.resolve(process.cwd(), 'src', 'copycake', 'prompts');
+import { PROMPTS_DIR, type AnthropicClient } from "../infra/llm.js";
+
+import type { AuthorRepository } from "../infra/storage.js";
+import { now } from "../infra/clock.js";
+import { newId } from "../infra/ids.js";
+import type { ProgressSink } from "./index.js";
 
 function deriveCleaningRulesPrompt(excerpts: string): string {
-  const template = fs.readFileSync(path.join(PROMPTS_DIR, 'derive_cleaning_rules.md'), 'utf-8');
-  return template.replace('{excerpts}', excerpts);
+  const template = fs.readFileSync(
+    path.join(PROMPTS_DIR, "derive_cleaning_rules.md"),
+    "utf-8",
+  );
+  return template.replace("{excerpts}", excerpts);
 }
 
 function pickCoreSamplesPrompt(articlesSummary: string): string {
-  const template = fs.readFileSync(path.join(PROMPTS_DIR, 'pick_core_samples.md'), 'utf-8');
-  return template.replace('{articles_summary}', articlesSummary);
+  const template = fs.readFileSync(
+    path.join(PROMPTS_DIR, "pick_core_samples.md"),
+    "utf-8",
+  );
+  return template.replace("{articles_summary}", articlesSummary);
 }
 
-function applyCleaningRules(articles: CorpusArticle[], rules: CleaningRules): CorpusArticle[] {
+function applyCleaningRules(
+  articles: CorpusArticle[],
+  rules: CleaningRules,
+): CorpusArticle[] {
   return articles.map((article) => {
     let text = article.markdown;
 
     for (const r of rules.regex_replace) {
-      text = text.replace(new RegExp(r.pattern, 'g'), r.replacement);
+      text = text.replace(new RegExp(r.pattern, "g"), r.replacement);
     }
 
     for (const s of rules.string_strip) {
-      text = text.split(s).join('');
+      text = text.split(s).join("");
     }
 
     for (const section of rules.section_strip) {
@@ -56,7 +69,9 @@ function applyCleaningRules(articles: CorpusArticle[], rules: CleaningRules): Co
       if (startIdx >= 0) {
         const endIdx = text.indexOf(section.end_marker, startIdx);
         if (endIdx >= 0) {
-          text = text.slice(0, startIdx) + text.slice(endIdx + section.end_marker.length);
+          text =
+            text.slice(0, startIdx) +
+            text.slice(endIdx + section.end_marker.length);
         }
       }
     }
@@ -101,12 +116,12 @@ export async function initAuthor(options: InitAuthorOptions): Promise<Author> {
     progress,
     llm,
     repo,
-    modelWrite = 'claude-sonnet-4-6',
-    modelLearn = 'claude-opus-4-6',
+    modelWrite = "claude-sonnet-4-6",
+    modelLearn = "claude-opus-4-6",
   } = options;
 
-  let slug = normalizeWhitespace(name.toLowerCase().replace(/[ .]/g, '-'));
-  slug = slug.replace(/[^a-z0-9-]/g, '');
+  let slug = normalizeWhitespace(name.toLowerCase().replace(/[ .]/g, "-"));
+  slug = slug.replace(/[^a-z0-9-]/g, "");
 
   const authorId: AuthorID = slug;
 
@@ -115,10 +130,13 @@ export async function initAuthor(options: InitAuthorOptions): Promise<Author> {
 
   const rawArticles = await repo.importCorpus(corpusPath);
   if (rawArticles.length === 0) {
-    throw new InvalidCorpusFormat('No valid articles found in corpus');
+    throw new InvalidCorpusFormat("No valid articles found in corpus");
   }
 
-  const langSample = randomSample(rawArticles, Math.min(20, rawArticles.length));
+  const langSample = randomSample(
+    rawArticles,
+    Math.min(20, rawArticles.length),
+  );
   const preferredLanguage = detectLanguage(langSample.map((a) => a.markdown));
 
   const author: Author = {
@@ -130,26 +148,36 @@ export async function initAuthor(options: InitAuthorOptions): Promise<Author> {
   };
 
   const sample = randomSample(rawArticles, Math.min(5, rawArticles.length));
-  let excerpts = '';
+  let excerpts = "";
   for (const a of sample) {
     const text = a.markdown;
-    const preview = text.slice(0, 800) + '\n...\n' + (text.length > 400 ? text.slice(-400) : '');
-    excerpts += `\n--- ${a.title ?? 'untitled'} ---\n${preview}\n`;
+    const preview =
+      text.slice(0, 800) +
+      "\n...\n" +
+      (text.length > 400 ? text.slice(-400) : "");
+    excerpts += `\n--- ${a.title ?? "untitled"} ---\n${preview}\n`;
   }
 
-  const [cleaningRules, cleaningMeta] = await llm.extract(deriveCleaningRulesPrompt(excerpts), {
-    model: modelWrite,
-    schema: CleaningRulesSchema,
-    temperature: 0.0,
-  });
+  const [cleaningRules, cleaningMeta] = await llm.extract(
+    deriveCleaningRulesPrompt(excerpts),
+    {
+      model: modelWrite,
+      schema: CleaningRulesSchema,
+      temperature: 0.0,
+    },
+  );
 
-  if (progress) await progress.onStageFinish(LLMCallStage.DERIVE_CLEANING_RULES, { cost: cleaningMeta.cost });
+  if (progress)
+    await progress.onStageFinish(LLMCallStage.DERIVE_CLEANING_RULES, {
+      cost: cleaningMeta.cost,
+    });
 
   const total = rawArticles.length;
   const cleanedArticles: CorpusArticle[] = [];
   for (let idx = 0; idx < rawArticles.length; idx++) {
     const article = rawArticles[idx]!;
-    if (progress) await progress.onCleaningArticle(idx + 1, total, article.title ?? null);
+    if (progress)
+      await progress.onCleaningArticle(idx + 1, total, article.title ?? null);
     const cleaned = applyCleaningRules([article], cleaningRules);
     cleanedArticles.push(...cleaned);
   }
@@ -170,24 +198,32 @@ export async function initAuthor(options: InitAuthorOptions): Promise<Author> {
   // A2: Pick core samples
   if (progress) await progress.onStageStart(LLMCallStage.PICK_CORE_SAMPLES);
 
-  let articlesSummary = '';
+  let articlesSummary = "";
   for (const a of cleanedArticles) {
     const preview = a.markdown.slice(0, 200);
-    articlesSummary += `\n--- ${a.id} | ${a.title ?? 'untitled'} ---\n${preview}\n`;
+    articlesSummary += `\n--- ${a.id} | ${a.title ?? "untitled"} ---\n${preview}\n`;
   }
 
-  const [coreResponse, coreMeta] = await llm.extract(pickCoreSamplesPrompt(articlesSummary), {
-    model: modelLearn,
-    schema: CoreSampleResponseSchema,
-    temperature: 0.0,
-  });
+  const [coreResponse, coreMeta] = await llm.extract(
+    pickCoreSamplesPrompt(articlesSummary),
+    {
+      model: modelLearn,
+      schema: CoreSampleResponseSchema,
+      temperature: 0.0,
+    },
+  );
 
-  if (progress) await progress.onStageFinish(LLMCallStage.PICK_CORE_SAMPLES, { cost: coreMeta.cost });
+  if (progress)
+    await progress.onStageFinish(LLMCallStage.PICK_CORE_SAMPLES, {
+      cost: coreMeta.cost,
+    });
 
-  const coreEntries: CoreSampleEntry[] = coreResponse.samples.slice(0, 5).map((e) => ({
-    corpus_article_id: e.corpus_article_id,
-    justification: e.justification,
-  }));
+  const coreEntries: CoreSampleEntry[] = coreResponse.samples
+    .slice(0, 5)
+    .map((e) => ({
+      corpus_article_id: e.corpus_article_id,
+      justification: e.justification,
+    }));
 
   const coreSelection: CoreSampleSelection = {
     id: newId(),

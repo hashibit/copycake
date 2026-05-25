@@ -135,6 +135,39 @@ Or put it in a `.env` file at the project root:
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
+## Development (TypeScript)
+
+```bash
+npm install
+```
+
+Run commands without building:
+
+```bash
+npx tsx src/cli.ts oneshot corpus.jsonl --input material.txt
+npx tsx src/cli.ts generate --input material.txt
+npx tsx src/cli.ts list-authors
+```
+
+Or via npm script (note the `--` separator):
+
+```bash
+npm run dev -- oneshot corpus.jsonl --input material.txt
+```
+
+Type check:
+
+```bash
+npm run typecheck
+```
+
+Build for production:
+
+```bash
+npm run build
+npx copycake oneshot corpus.jsonl --input material.txt
+```
+
 ## Corpus format
 
 A `.jsonl` file (JSON Lines) — one JSON object per line, each representing one article. The only required field is `markdown`:

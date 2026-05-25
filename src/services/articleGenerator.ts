@@ -3,8 +3,8 @@
  * Mirrors src/copycake/services/article_generator.py.
  */
 
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import path from "path";
 import {
   LLMCallStage,
   ArticleStatus,
@@ -17,16 +17,14 @@ import {
   type MechanicalCheckHistory,
   type RewriteAttempt,
   type TopicCandidate,
-} from '../domain/models.js';
-import { mechanicalChecks, type CorpusStats } from '../domain/checks.js';
-import { slugify, wordCount } from '../domain/textUtils.js';
-import type { AnthropicClient } from '../infra/llm.js';
-import type { ArticleRepository } from '../infra/storage.js';
-import { now } from '../infra/clock.js';
-import { newId } from '../infra/ids.js';
-import type { ProgressSink } from './index.js';
-
-const PROMPTS_DIR = path.resolve(process.cwd(), 'src', 'copycake', 'prompts');
+} from "../domain/models.js";
+import { mechanicalChecks, type CorpusStats } from "../domain/checks.js";
+import { slugify, wordCount } from "../domain/textUtils.js";
+import { PROMPTS_DIR, type AnthropicClient } from "../infra/llm.js";
+import type { ArticleRepository } from "../infra/storage.js";
+import { now } from "../infra/clock.js";
+import { newId } from "../infra/ids.js";
+import type { ProgressSink } from "./index.js";
 
 function generateDraftPrompt(
   coreSamplesText: string,
@@ -34,35 +32,54 @@ function generateDraftPrompt(
   wordCountFloor: number,
   wordCountCeiling: number,
 ): string {
-  const template = fs.readFileSync(path.join(PROMPTS_DIR, 'generate_draft.md'), 'utf-8');
+  const template = fs.readFileSync(
+    path.join(PROMPTS_DIR, "generate_draft.md"),
+    "utf-8",
+  );
   const factsText = spec.facts
     .map((f) => `- ${f.claim} (source: "${f.verbatim_quote}")`)
-    .join('\n');
+    .join("\n");
   return template
-    .replace('{core_samples_text}', coreSamplesText)
-    .replace('{topic}', spec.topic)
-    .replace('{angle}', spec.angle)
-    .replace('{target_audience}', spec.target_audience)
-    .replace('{facts}', factsText)
-    .replace('{word_count_floor}', String(wordCountFloor))
-    .replace('{word_count_ceiling}', String(wordCountCeiling));
+    .replace("{core_samples_text}", coreSamplesText)
+    .replace("{topic}", spec.topic)
+    .replace("{angle}", spec.angle)
+    .replace("{target_audience}", spec.target_audience)
+    .replace("{facts}", factsText)
+    .replace("{word_count_floor}", String(wordCountFloor))
+    .replace("{word_count_ceiling}", String(wordCountCeiling));
 }
 
-function rewriteDraftPrompt(failures: CheckFailure[], draft: string, strategy: string): string {
-  const template = fs.readFileSync(path.join(PROMPTS_DIR, 'rewrite_draft.md'), 'utf-8');
-  const failuresText = failures.map((f) => `- ${f.check}: ${JSON.stringify(f.details)}`).join('\n');
+function rewriteDraftPrompt(
+  failures: CheckFailure[],
+  draft: string,
+  strategy: string,
+): string {
+  const template = fs.readFileSync(
+    path.join(PROMPTS_DIR, "rewrite_draft.md"),
+    "utf-8",
+  );
+  const failuresText = failures
+    .map((f) => `- ${f.check}: ${JSON.stringify(f.details)}`)
+    .join("\n");
   return template
-    .replace('{failures}', failuresText)
-    .replace('{draft}', draft)
-    .replace('{strategy}', strategy);
+    .replace("{failures}", failuresText)
+    .replace("{draft}", draft)
+    .replace("{strategy}", strategy);
 }
 
-function strategyForFailure(failure: CheckFailure, attempt: number): RewriteStrategy {
+function strategyForFailure(
+  failure: CheckFailure,
+  attempt: number,
+): RewriteStrategy {
   if (failure.check === CheckName.SURFACE_TELLS) {
-    return attempt === 0 ? RewriteStrategy.PURE_CODE : RewriteStrategy.LLM_REWRITE;
+    return attempt === 0
+      ? RewriteStrategy.PURE_CODE
+      : RewriteStrategy.LLM_REWRITE;
   }
   if (failure.check === CheckName.FOOTER_LEAKAGE) {
-    return attempt === 0 ? RewriteStrategy.PURE_CODE : RewriteStrategy.LLM_REWRITE;
+    return attempt === 0
+      ? RewriteStrategy.PURE_CODE
+      : RewriteStrategy.LLM_REWRITE;
   }
   return RewriteStrategy.LLM_REWRITE;
 }
@@ -70,14 +87,16 @@ function strategyForFailure(failure: CheckFailure, attempt: number): RewriteStra
 function applyPureCodeFix(draft: string, failures: CheckFailure[]): string {
   for (const failure of failures) {
     if (failure.check === CheckName.SURFACE_TELLS) {
-      const tells = (failure.details as Record<string, string[]>)['matched_tells'] ?? [];
+      const tells =
+        (failure.details as Record<string, string[]>)["matched_tells"] ?? [];
       for (const tell of tells) {
-        draft = draft.replace(tell, '');
+        draft = draft.replace(tell, "");
       }
     } else if (failure.check === CheckName.FOOTER_LEAKAGE) {
-      const markers = (failure.details as Record<string, string[]>)['leaked_markers'] ?? [];
+      const markers =
+        (failure.details as Record<string, string[]>)["leaked_markers"] ?? [];
       for (const marker of markers) {
-        draft = draft.replace(marker, '');
+        draft = draft.replace(marker, "");
       }
     }
   }
@@ -96,32 +115,62 @@ async function rewriteRound(
   llm: AnthropicClient,
   modelWrite: string,
 ): Promise<[string, RewriteAttempt | null]> {
-  const fails = mechanicalChecks(draft, corpusGrams, surfaceTells, cleaningMarkers, corpusStats, lang);
+  const fails = mechanicalChecks(
+    draft,
+    corpusGrams,
+    surfaceTells,
+    cleaningMarkers,
+    corpusStats,
+    lang,
+  );
   if (fails.length === 0) return [draft, null];
 
   const strategyMap = new Map<string, RewriteStrategy>(
     fails.map((f) => [f.check, strategyForFailure(f, attempt)]),
   );
 
-  const pureFails = fails.filter((f) => strategyMap.get(f.check) === RewriteStrategy.PURE_CODE);
+  const pureFails = fails.filter(
+    (f) => strategyMap.get(f.check) === RewriteStrategy.PURE_CODE,
+  );
   if (pureFails.length > 0) {
     draft = applyPureCodeFix(draft, pureFails);
   }
 
-  const failsAfterPure = mechanicalChecks(draft, corpusGrams, surfaceTells, cleaningMarkers, corpusStats, lang);
+  const failsAfterPure = mechanicalChecks(
+    draft,
+    corpusGrams,
+    surfaceTells,
+    cleaningMarkers,
+    corpusStats,
+    lang,
+  );
 
   if (failsAfterPure.length > 0) {
     if (progress) await progress.onStageStart(LLMCallStage.REWRITE_DRAFT);
-    const rewritePrompt = rewriteDraftPrompt(failsAfterPure, draft, 'LLM rewrite to fix mechanical check failures');
+    const rewritePrompt = rewriteDraftPrompt(
+      failsAfterPure,
+      draft,
+      "LLM rewrite to fix mechanical check failures",
+    );
     const [rewrittenDraft, rewriteMeta] = await llm.generate(rewritePrompt, {
       model: modelWrite,
       temperature: 0.0,
     });
     draft = rewrittenDraft;
-    if (progress) await progress.onStageFinish(LLMCallStage.REWRITE_DRAFT, { cost: rewriteMeta.cost });
+    if (progress)
+      await progress.onStageFinish(LLMCallStage.REWRITE_DRAFT, {
+        cost: rewriteMeta.cost,
+      });
   }
 
-  const failsAfter = mechanicalChecks(draft, corpusGrams, surfaceTells, cleaningMarkers, corpusStats, lang);
+  const failsAfter = mechanicalChecks(
+    draft,
+    corpusGrams,
+    surfaceTells,
+    cleaningMarkers,
+    corpusStats,
+    lang,
+  );
 
   const strategyPerFailure: Record<string, string> = {};
   for (const [check, strategy] of strategyMap) {
@@ -130,7 +179,12 @@ async function rewriteRound(
 
   return [
     draft,
-    { attempt, failures_before: fails, strategy_per_failure: strategyPerFailure, failures_after: failsAfter },
+    {
+      attempt,
+      failures_before: fails,
+      strategy_per_failure: strategyPerFailure,
+      failures_after: failsAfter,
+    },
   ];
 }
 
@@ -151,7 +205,9 @@ export interface GenerateArticleOptions {
   modelWrite?: string;
 }
 
-export async function generateArticle(options: GenerateArticleOptions): Promise<Article> {
+export async function generateArticle(
+  options: GenerateArticleOptions,
+): Promise<Article> {
   const {
     authorId,
     rawInput,
@@ -161,11 +217,11 @@ export async function generateArticle(options: GenerateArticleOptions): Promise<
     surfaceTells,
     cleaningMarkers,
     corpusStats,
-    lang = 'en',
+    lang = "en",
     progress,
     llm,
-    modelLearn = 'claude-opus-4-6',
-    modelWrite = 'claude-sonnet-4-6',
+    modelLearn = "claude-opus-4-6",
+    modelWrite = "claude-sonnet-4-6",
   } = options;
 
   const spec: ArticleSpec = {
@@ -205,16 +261,30 @@ export async function generateArticle(options: GenerateArticleOptions): Promise<
     corpusStats.word_count_p5,
     corpusStats.word_count_p95,
   );
-  let [draft, meta] = await llm.generate(prompt, { model: modelLearn, temperature: 0.3 });
+  let [draft, meta] = await llm.generate(prompt, {
+    model: modelLearn,
+    temperature: 0.3,
+  });
 
-  if (progress) await progress.onStageFinish(LLMCallStage.GENERATE_DRAFT, { cost: meta.cost });
+  if (progress)
+    await progress.onStageFinish(LLMCallStage.GENERATE_DRAFT, {
+      cost: meta.cost,
+    });
 
   // B3 + B4: Mechanical checks + rewrite (max 2 rounds)
   const rewriteAttempts: RewriteAttempt[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
     const [newDraft, roundResult] = await rewriteRound(
-      draft, attempt, corpusGrams, surfaceTells, cleaningMarkers, corpusStats, lang,
-      progress, llm, modelWrite,
+      draft,
+      attempt,
+      corpusGrams,
+      surfaceTells,
+      cleaningMarkers,
+      corpusStats,
+      lang,
+      progress,
+      llm,
+      modelWrite,
     );
     draft = newDraft;
     if (roundResult === null) break;
@@ -222,16 +292,18 @@ export async function generateArticle(options: GenerateArticleOptions): Promise<
     if (roundResult.failures_after.length === 0) break;
   }
 
-  const mechFails = rewriteAttempts.length > 0
-    ? rewriteAttempts[rewriteAttempts.length - 1]!.failures_after
-    : [];
+  const mechFails =
+    rewriteAttempts.length > 0
+      ? rewriteAttempts[rewriteAttempts.length - 1]!.failures_after
+      : [];
 
   const mechHistory: MechanicalCheckHistory | null =
     rewriteAttempts.length > 0 ? { attempts: rewriteAttempts } : null;
 
   article = {
     ...article,
-    status: mechFails.length > 0 ? ArticleStatus.MECHANICAL_FAILED : ArticleStatus.OK,
+    status:
+      mechFails.length > 0 ? ArticleStatus.MECHANICAL_FAILED : ArticleStatus.OK,
     draft_markdown: draft,
     draft_word_count: wordCount(draft, lang),
     mech_history: mechHistory,

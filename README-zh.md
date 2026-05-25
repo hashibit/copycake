@@ -60,6 +60,39 @@ export ANTHROPIC_API_KEY=sk-ant-...
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
+## 开发（TypeScript）
+
+```bash
+npm install
+```
+
+开发期间直接跑源码，无需编译：
+
+```bash
+npx tsx src/cli.ts oneshot corpus.jsonl --input material.txt
+npx tsx src/cli.ts generate --input material.txt
+npx tsx src/cli.ts list-authors
+```
+
+或通过 npm 脚本（注意 `--` 分隔符）：
+
+```bash
+npm run dev -- oneshot corpus.jsonl --input material.txt
+```
+
+类型检查：
+
+```bash
+npm run typecheck
+```
+
+生产构建：
+
+```bash
+npm run build
+npx copycake oneshot corpus.jsonl --input material.txt
+```
+
 ## 语料格式
 
 `.jsonl` 文件（JSON Lines 格式）——每行一个 JSON 对象，每行代表一篇文章。唯一必填字段是 `markdown`：

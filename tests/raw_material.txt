@@ -1,0 +1,252 @@
+ MCTS 架构概览
+
+    这个实现是专门用于浏览器自动化的 MCTS，有三个 LLM agent：
+    - Actor (AgentQActor): 从当前 DOM/URL 生成候选操作
+    - Critic (AgentQCritic): 对候选操作排序
+    - Vision (VisionAgent): 判断当前页面是否达成目标（terminal state）
+
+    ---
+    每次 Iteration 的四个阶段
+
+    以 objective = "go to football page on bbc", n_iters=10, depth_limit=6 为例：
+
+    初始化（search() 第一步）
+
+    Root node:
+      state = BrowserState(url="bbc.com", dom="...", objective="...", completed_tasks=[])
+      N=0, Q=0, children=None
+
+    ---
+    Iteration 1
+
+    ① Select (_select):
+    - 从 root 开始，children is None → 立即返回 path = [root]
+
+    ② Expand (_expand):
+    - root.state 已经存在（init 时设置），跳过 step
+    - 调用 get_actions(root.state):
+      - Actor LLM 看 DOM，提议候选操作：["点击 Sports 链接", "搜索 football",
+    "点击汉堡菜单"]
+      - Critic LLM 对这些操作排序，得出 rank：1.0, 0.5, 0.33
+    - 为每个 action 创建子节点（state=None，延迟执行）：
+
+    Root (N=0, Q=0)
+    ├── child_A: 点击 Sports  fast_reward=1.0  state=None
+    ├── child_B: 搜索 football  fast_reward=0.5  state=None
+    └── child_C: 汉堡菜单  fast_reward=0.33  state=None
+
+    ③ Simulate (_simulate):
+    - 当前 path 末尾是 root，它有子节点
+    - fast_rewards = [1.0, 0.5, 0.33], simulate_strategy="max" → 选 child_A
+    - path = [root, child_A]
+    - child_A.state 为 None → 再次 expand child_A:
+      - 执行"点击 Sports"，浏览器跳到 bbc.com/sport
+      - child_A.reward = -0.01（Vision 看截图，非 football 页面）
+      - Actor 提议新操作：["点击 Football", "点击 Cricket"]，rank=1.0, 0.5
+    - child_A 不是 terminal，继续 simulate → 选 child_AA（点击 Football）
+    - path = [root, child_A, child_AA]
+    - child_AA.state 为 None → expand child_AA:
+      - 执行"点击 Football"，浏览器跳到 bbc.com/sport/football
+      - child_AA.reward = 1.0（Vision 确认是 football 页面，terminal！）
+    - is_terminal=True → simulate 结束
+
+    ④ Backpropagate (_back_propagate):
+    - reward = path[-1].reward = child_AA.reward = 1.0
+    - 从后往前更新每个节点的 Q = (Q*N + reward) / (N+1), N += 1:
+      - child_AA: Q=1.0, N=1
+      - child_A: Q=1.0, N=1
+      - root: Q=1.0, N=1
+
+    Root (N=1, Q=1.0)
+    ├── child_A: Sports  fast_reward=1.0  N=1 Q=1.0
+    │   ├── child_AA: Football  fast_reward=1.0  N=1 Q=1.0  ✓terminal
+    │   └── child_AB: Cricket  fast_reward=0.5  N=0 Q=0  state=None
+    ├── child_B: 搜索  fast_reward=0.5  N=0 Q=0  state=None
+    └── child_C: 汉堡菜单  fast_reward=0.33  N=0 Q=0  state=None
+
+    ---
+    Iteration 2
+
+    浏览器重置到 homepage（每轮开始都重置）。
+
+    ① Select (_select):
+    - root 有子节点，调用 _uct_select(root)
+    - 优先选 N=0 的未访问节点 → 返回 child_B
+    - 执行 step(root.state, child_B.action)（浏览器导航，结果丢弃）
+    - path = [root, child_B]
+    - child_B 无子节点 → 返回
+
+    ② Expand (child_B):
+    - child_B.state is None → 执行 step（第二次，实际获取 state）
+      - 执行"搜索 football"
+      - child_B.reward = -0.01（搜索结果页，非直接 football 主页）
+      - Actor 提议下一步操作，创建子节点
+
+    ③ Simulate: 继续从 child_B 展开...
+
+    ④ Backpropagate: 以 path 末尾的 reward 更新路径上所有节点
+
+    ---
+    UCT 公式（之后的 iteration）
+
+    一旦所有直接子节点都被访问过（N>0），选择用 UCB1：
+
+    UCT(node) = node.Q + w_exp * sqrt(log(parent.N) / (1 + node.N))
+
+    其中 w_exp=1.0。这平衡了：
+    - Exploitation: Q 高（历史表现好）的节点
+    - Exploration: N 小（访问少）的节点
+
+    ---
+    输出策略
+
+    所有 iteration 结束后，output_strategy="max_reward" 做 DFS 找累积奖励最高的路径：
+
+    cum_reward = sum([node.reward for node in path[1:]])
+
+    返回最优路径作为最终结果，同时用路径上的 winning/losing action 对生成 DPO 训练数据。
+
+    ---
+    关键设计细节
+
+    ┌──────────────────┬─────────────────────────────────────────────────────────────────
+    ────────────────────┐
+    │       细节       │                                        实现
+                        │
+    ├──────────────────┼─────────────────────────────────────────────────────────────────
+    ────────────────────┤
+    │ fast_reward      │ = Critic 的排序 rank（1.0/(i+1)），用于 simulate
+    阶段快速选择，不实际执行           │
+    ├──────────────────┼─────────────────────────────────────────────────────────────────
+    ────────────────────┤
+    │ reward           │ = Vision LLM 看截图判断 terminal → 1.0，否则 -0.01
+                        │
+    ├──────────────────┼─────────────────────────────────────────────────────────────────
+    ────────────────────┤
+    │ State 延迟实例化 │ 子节点创建时 state=None，只在 expand 时真正执行浏览器操作
+                        │
+    ├──────────────────┼─────────────────────────────────────────────────────────────────
+    ────────────────────┤
+    │ 每轮重置浏览器   │ search() 每个 iteration 调 go_to_homepage()，select 阶段重放路径
+                        │
+    ├──────────────────┼─────────────────────────────────────────────────────────────────
+    ────────────────────┤
+    │ DPO 数据生成     │ 最优路径的每个节点，把选中的 action 做 chosen，同级其他 child 的
+     action 做 rejected │
+    └──────────────────┴─────────────────────────────────────────────────────────────────
+    ────────────────────┘
+
+  ✻ Baked for 1m 39s
+
+  ❯  Simulate 里调用 expand？ 这是标准的 mcts 行为吗？ 围棋mcts 也是这样吗
+
+  ⏺ 不是标准行为，这是这个实现的一个关键偏差。
+
+    标准 MCTS 的 Simulate 阶段
+
+    在经典 MCTS（围棋引擎如 Fuego、GNU Go 所用）中，四个阶段严格分离：
+
+    Select → Expand（只加一个节点）→ Simulate（随机 rollout）→ Backpropagate
+
+    Simulate 阶段（rollout）的特征：
+    - 从新展开的节点开始，随机下棋直到游戏结束
+    - 不创建任何树节点，状态只存在于栈上
+    - 结束后这些中间状态全部丢弃
+    - 目的是得到一个终局 reward 的无偏估计
+
+    伪代码：
+    def simulate(node):
+        state = node.state.copy()
+        while not is_terminal(state):
+            action = random.choice(get_legal_moves(state))
+            state = apply(state, action)  # 不存入树
+        return get_reward(state)
+
+    ---
+    这个代码的做法
+
+    async def _simulate(self, path):
+        node = path[-1]
+        while True:
+            if node.state is None:
+                await self._expand(node)   # ← 每步都真正展开树节点
+            ...
+            node = node.children[self.simulate_choice(fast_rewards)]
+            path.append(node)              # ← 节点加入 path，会被 backprop
+
+    simulate 里每步都调 _expand，意味着：
+    - 真正执行浏览器操作
+    - 创建永久的树节点
+    - 这些节点参与 backprop
+
+    这实际上是把 simulate 阶段变成了额外的 tree expansion，只是用 fast_reward（Critic 的
+    rank）代替 UCT 来选择方向。
+
+    ---
+    为什么这样设计
+
+    围棋的 rollout 可以极其廉价（随机落子），所以模拟几千步没问题。
+
+    但这个场景里：
+    - 每步必须调 Actor LLM（生成候选操作）
+    - 每步必须调 Critic LLM（排序）
+    - 每步必须真正操控浏览器
+
+    不存在"廉价随机 rollout"的可能。fast_reward 本质上是一个局部启发值（Critic
+    认为这个操作有多好），用来近似标准 rollout 的功能——但代价是把节点永久写入树。
+
+    ---
+    对比 AlphaGo 系列
+
+    ┌──────────────────┬─────────────────────────────────────────────┐
+    │       实现       │               Simulate 做什么               │
+    ├──────────────────┼─────────────────────────────────────────────┤
+    │ 经典 UCT（围棋） │ 随机 rollout 到终局，不建树节点             │
+    ├──────────────────┼─────────────────────────────────────────────┤
+    │ AlphaGo（2016）  │ 混合：部分 rollout + value network          │
+    ├──────────────────┼─────────────────────────────────────────────┤
+    │ AlphaGo Zero     │ 完全去掉 rollout，纯 value network 估值     │
+    ├──────────────────┼─────────────────────────────────────────────┤
+    │ 这个代码         │ 用 fast_reward 引导，但每步都 expand 建节点 │
+    └──────────────────┴─────────────────────────────────────────────┘
+
+    这个实现最接近 AlphaGo Zero 的思路（用网络估值代替
+    rollout），但实现上更粗糙：它没有独立的 value network，而是把 Critic 的排序当成
+    fast_reward，然后干脆把 simulate 路径上的所有节点都实例化进树。
+
+    结果是：这个 MCTS 的树比标准 MCTS 增长快得多——每次 iteration
+    不是只加一个节点，而是加一条从叶节点到深度限制的整条链。
+
+  ✻ Crunched for 1m 21s
+
+  ❯ 那 backprop 用的 reward 是 path 最后一个节点的，不是 rollout 终局的？
+  ⏺ 对，这是另一个偏差。
+
+    def _back_propagate(self, path: list[MCTSNode]):
+        reward = path[-1].reward  # 只取 path 末尾节点的 reward
+        for node in reversed(path):
+            node.Q = (node.Q * node.N + reward) / (node.N + 1)
+            node.N += 1
+        return path[0].Q
+
+    path[-1] 是 simulate 停下来的那个节点，停下的条件是：
+    - is_terminal == True，或
+    - depth >= depth_limit，或
+    - len(children) == 0（Actor 没生成任何操作）
+
+    前两种情况还算合理。问题在第三种：depth limit 截断时，path[-1] 很可能不是真正的终局，它的 reward 是 -0.01（Vision
+    判断未完成）。这个 -0.01 会被当作这条路径的最终评价反向传播给所有祖先节点。
+
+    标准 MCTS 用 rollout 是因为要在截断处得到一个对真实终局价值的估计。这里直接用截断点的即时 reward
+    代替，相当于假设"到不了终局的路径价值就是 -0.01"，没有任何对未来的估计成分。
+
+    实际上这个 reward 函数是二元的：
+
+    async def reward(self, state, action, **kwargs):
+        if terminal:
+            return 1.0, {}
+        else:
+            return -0.01, {}  # 不管距离目标有多近，都一样
+
+    所以树里所有非终局节点的 reward 都是 -0.01，backprop 传播的信号只有两种：1.0（成功路径）或 -0.01（失败/截断路径）。MCTS
+    能工作完全靠碰到终局节点的那些 iteration 给出的 1.0 信号——其余 iteration 的信息量几乎为零。

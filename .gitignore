@@ -19,3 +19,4 @@ pnpm-debug.log*
 __pychache__
 __pycache__
 copycake-data
+dist

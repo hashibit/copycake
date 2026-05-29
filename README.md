@@ -27,7 +27,7 @@ Start to generate...
 
 ```bash
 # export ANTHROPIC_BASE_URL=xxx; export ANTHROPIC_MODEL=yyy; export ANTHROPIC_API_KEY=your-key
-# uv run copycake oneshot corpus.jsonl --input tests/raw_material_zh.md
+# npx tsx src/cli.ts oneshot corpus.jsonl --input tests/raw_material_zh.md
 
 Initializing new author: 'author'
   → derive_cleaning_rules .................................... ✓
@@ -111,8 +111,7 @@ Bellow is the comparison:
 
 ## Requirements
 
-- Python 3.14+
-- [uv](https://docs.astral.sh/uv/)
+- Node.js 18+
 - An Anthropic API key
 
 ## Installation
@@ -120,7 +119,7 @@ Bellow is the comparison:
 ```bash
 git clone <repo>
 cd copycake
-uv sync
+npm install
 ```
 
 Set your API key:
@@ -135,13 +134,9 @@ Or put it in a `.env` file at the project root:
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-## Development (TypeScript)
+## Running
 
-```bash
-npm install
-```
-
-Run commands without building:
+Run directly without building:
 
 ```bash
 npx tsx src/cli.ts oneshot corpus.jsonl --input material.txt
@@ -187,15 +182,15 @@ Recommended minimum: 20 articles. The pipeline is designed around 50.
 The primary command. Accepts a corpus and raw input, initializes the author if needed (or reuses a cached profile if the same corpus was used before), then generates an article.
 
 ```bash
-uv run copycake oneshot corpus.jsonl --input material.txt
+npx tsx src/cli.ts oneshot corpus.jsonl --input material.txt
 ```
 
 ```bash
 # Pipe raw input via stdin
-cat notes.txt | uv run copycake oneshot corpus.jsonl
+cat notes.txt | npx tsx src/cli.ts oneshot corpus.jsonl
 
 # Override the inferred author name
-uv run copycake oneshot corpus.jsonl --input material.txt --name "Jane Smith"
+npx tsx src/cli.ts oneshot corpus.jsonl --input material.txt --name "Jane Smith"
 ```
 
 **Cache behavior**: the corpus file is hashed (SHA-256). If an author profile already exists for that exact corpus, the initialization pipeline is skipped entirely.
@@ -203,7 +198,7 @@ uv run copycake oneshot corpus.jsonl --input material.txt --name "Jane Smith"
 ### `init` — initialize an author separately
 
 ```bash
-uv run copycake init "Jane Smith" corpus.jsonl
+npx tsx src/cli.ts init "Jane Smith" corpus.jsonl
 ```
 
 Analyzes the corpus and stores the author profile under `copycake-data/authors/jane-smith/`.
@@ -211,25 +206,25 @@ Analyzes the corpus and stores the author profile under `copycake-data/authors/j
 ### `generate` — generate from an existing author
 
 ```bash
-uv run copycake generate --input material.txt
+npx tsx src/cli.ts generate --input material.txt
 
 # Specify author by slug if multiple authors exist
-uv run copycake generate --author jane-smith --input material.txt
+npx tsx src/cli.ts generate --author jane-smith --input material.txt
 
 # Paste input interactively
-uv run copycake generate
+npx tsx src/cli.ts generate
 ```
 
 ### `list-authors` — list initialized authors
 
 ```bash
-uv run copycake list-authors
+npx tsx src/cli.ts list-authors
 ```
 
 ### `tui` — interactive terminal UI
 
 ```bash
-uv run copycake tui
+npx tsx src/cli.ts tui
 ```
 
 ## Output
